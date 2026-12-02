@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+data/*.db
+data/*.db-*
+playwright-report
+test-results
+/*.zip
+/*_1080p.mp4
+/WhatsApp Image*.jpeg

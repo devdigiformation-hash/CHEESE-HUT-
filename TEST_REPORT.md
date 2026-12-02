@@ -23,3 +23,7 @@
 - WebKit/Firefox cross-browser matrix and physical Android hardware benchmarks were not executed in this Windows environment (Chromium desktop & Pixel 5 emulation ran).
 - Vercel cloud deployment without `DATABASE_URL` configured runs in Read-Only Preview Demo mode until PostgreSQL (`DATABASE_URL`) and `AUTH_SECRET` are added in Vercel Project Settings.
 - Restaurant commercial launch remains blocked pending owner confirmation of WhatsApp number (`03215099156` placeholder), branch address, hours, official PKR prices, and media release (see `CONTENT_VERIFICATION.md`).
+
+## Live Vercel Deployment Check (`https://cheese-hut.vercel.app`)
+- Public routes verified returning `HTTP 200`: `/`, `/api/health`, `/menu`, `/order`, `/gallery`, `/track-order`, `/checkout`, `/contact`, `/faq`.
+- `/api/health` confirms `demo-readonly` mode (`isDemoMode: true`, `canPersistWrites: false`) because `DATABASE_URL` is not yet configured in Vercel Environment Variables.
