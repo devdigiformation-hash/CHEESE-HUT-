@@ -1,0 +1,31 @@
+# Dependencies & build
+/node_modules
+/.next/
+/out/
+/build
+
+# Environment & secrets (NEVER commit secrets)
+.env
+.env*.local
+.vercel
+
+# Local development SQLite database & Playwright artifacts
+/data/*.db
+/data/*.db-*
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+# Raw unoptimized source media preserved locally (runtime assets live in public/media and public/images)
+/*.zip
+/*_1080p.mp4
+/WhatsApp Image*.jpeg

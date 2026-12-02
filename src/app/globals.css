@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #09090b;
+  --bg-charcoal: #121217;
+  --bg-card: #18181f;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --accent-gold: #f5b700;
+  --accent-gold-bright: #ffd23f;
+  --accent-red: #d92d20;
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
+  --header-height: 68px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--text-primary);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}
+
+.ch-glass {
+  background: rgba(12, 12, 16, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.ch-card {
+  background: linear-gradient(160deg, rgba(28, 28, 36, 0.95), rgba(16, 16, 22, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 20px 45px -24px rgba(0, 0, 0, 0.75);
+}
+
+.ch-gold-gradient {
+  background: linear-gradient(135deg, #ffd23f 0%, #f5b700 55%, #d98200 100%);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

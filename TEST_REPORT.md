@@ -1,0 +1,25 @@
+# Test Report — Cheese Hut
+
+**Execution Date:** 2026-12-03
+**Database Under Local Test:** Local SQLite (`node:sqlite` at `data/cheese-hut.db` / `data/cheese-hut-unit-test.db`)
+
+## Automated Verification Summary
+
+| Check | Command | Outcome | Notes |
+|---|---|---|---|
+| TypeScript Strict Check | `npm.cmd run typecheck` (`tsc --noEmit`) | **PASS** | 0 errors across app, API routes, DB adapters, and components |
+| ESLint | `npm.cmd run lint` | **PASS** | 0 errors, 0 warnings (`eslint-config-next/core-web-vitals` + `typescript`) |
+| Unit & Integration Suite | `npm.cmd run test` (`vitest run`) | **PASS (7/7)** | Phone normalization, WhatsApp link encoding, scrypt password hashing, HMAC session tamper checks, server-side PKR quoting + `WELCOME10`, order creation idempotency, tracking privacy check, order status transition enforcement, and sales report totals |
+| Production Build | `npm.cmd run build` (`next build`) | **PASS** | All 49 App Router pages and API routes compiled cleanly |
+| End-to-End Browser Suite | `npm.cmd run test:e2e` (`playwright test`) | **PASS (8/8)** | Desktop Chromium (`1280×800`) and Mobile Chromium (`Pixel 5`) against production `next start` |
+
+## Real-Browser E2E Scenarios Verified (`tests/e2e/cheese-hut.spec.ts`)
+1. **Desktop & Mobile Cinematic Scroll Engine (`V1`, `V2`, `V3`)**: Verified forward scrubbing (`progress > 0.8`), reverse scrubbing (`progress < 0.15`), zero console/page errors, zero horizontal overflow, presence of WhatsApp link (`https://wa.me/923215099156`), `Made by DigiFormation` footer link (`https://www.digiformation.co.uk`), and absence of `CH/FRAME` debug overlays.
+2. **Reduced Motion Accessibility**: Verified homepage renders cleanly with hero headline and primary CTAs under `reducedMotion: "reduce"`.
+3. **Catalog -> Cart -> Reload Persistence -> Checkout -> Confirmation -> Secure Tracking (Desktop)**: Verified menu search, quick-add, cart quantity increment, reload persistence via `localStorage`, delivery minimum order enforcement (PKR 800 zone minimum initially triggered on single PKR 590 item; succeeded with 2× items = PKR 1,180 + PKR 150 delivery), real `/order/confirmation/[id]` rendering, and privacy-safe `/track-order` rejecting mismatched mobile numbers while returning order details on exact match.
+4. **Admin RBAC & Report Exports (Desktop)**: Verified unauthenticated `/admin` redirects to `/login`, demo owner sign-in succeeds, `/admin` dashboard renders, and `/api/admin/reports/export?format=csv|xlsx|pdf` return HTTP `200` with matching `text/csv`, `spreadsheetml`, and `application/pdf` content types.
+
+## Known Gaps / Pre-Launch Owner Verification Items
+- WebKit/Firefox cross-browser matrix and physical Android hardware benchmarks were not executed in this Windows environment (Chromium desktop & Pixel 5 emulation ran).
+- Vercel cloud deployment without `DATABASE_URL` configured runs in Read-Only Preview Demo mode until PostgreSQL (`DATABASE_URL`) and `AUTH_SECRET` are added in Vercel Project Settings.
+- Restaurant commercial launch remains blocked pending owner confirmation of WhatsApp number (`03215099156` placeholder), branch address, hours, official PKR prices, and media release (see `CONTENT_VERIFICATION.md`).

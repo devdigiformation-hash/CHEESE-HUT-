@@ -1,0 +1,273 @@
+// Cheese Hut — PostgreSQL Production Schema
+// Matches local SQLite development schema 1:1 in src/lib/db/schema-sql.ts
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id
+  email        String     @unique
+  name         String
+  phone        String?
+  passwordHash String     @map("password_hash")
+  role         String     @default("customer") // customer | owner | manager | kitchen | cashier | delivery
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  orders       Order[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Branch {
+  id           String   @id
+  name         String
+  slug         String   @unique
+  address      String?
+  city         String?
+  phone        String?
+  hoursText    String?  @map("hours_text")
+  isVerified   Boolean  @default(false) @map("is_verified")
+  isActive     Boolean  @default(true) @map("is_active")
+  deliveryOpen Boolean  @default(true) @map("delivery_open")
+  pickupOpen   Boolean  @default(true) @map("pickup_open")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("branches")
+}
+
+model BusinessSetting {
+  key       String   @id
+  valueJson String   @map("value_json")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("business_settings")
+}
+
+model Category {
+  id          String    @id
+  slug        String    @unique
+  name        String
+  description String?
+  imageUrl    String?   @map("image_url")
+  sortOrder   Int       @default(0) @map("sort_order")
+  active      Boolean   @default(true)
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String           @id
+  categoryId      String           @map("category_id")
+  category        Category         @relation(fields: [categoryId], references: [id])
+  slug            String           @unique
+  name            String
+  shortDesc       String           @map("short_desc")
+  longDesc        String           @map("long_desc")
+  ingredientsText String           @map("ingredients_text")
+  allergensText   String           @map("allergens_text")
+  dietaryTags     String           @default("") @map("dietary_tags")
+  imageUrl        String           @map("image_url")
+  galleryJson     String           @default("[]") @map("gallery_json")
+  basePricePkr    Int              @map("base_price_pkr")
+  spiceLevel      String           @default("mild") @map("spice_level")
+  prepTimeMin     Int?             @map("prep_time_min")
+  isDemo          Boolean          @default(true) @map("is_demo")
+  isVerified      Boolean          @default(false) @map("is_verified")
+  isFeatured      Boolean          @default(false) @map("is_featured")
+  active          Boolean          @default(true)
+  available       Boolean          @default(true)
+  sortOrder       Int              @default(0) @map("sort_order")
+  variants        ProductVariant[]
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id            String  @id
+  productId     String  @map("product_id")
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name          String
+  groupLabel    String  @default("Size") @map("group_label")
+  priceDeltaPkr Int     @default(0) @map("price_delta_pkr")
+  isDefault     Boolean @default(false) @map("is_default")
+  active        Boolean @default(true)
+  sortOrder     Int     @default(0) @map("sort_order")
+
+  @@map("product_variants")
+}
+
+model ModifierGroup {
+  id         String     @id
+  name       String
+  appliesTo  String     @default("all") @map("applies_to") // pizza | burger | shawarma | all
+  minSelect  Int        @default(0) @map("min_select")
+  maxSelect  Int        @default(5) @map("max_select")
+  active     Boolean    @default(true)
+  modifiers  Modifier[]
+
+  @@map("modifier_groups")
+}
+
+model Modifier {
+  id        String        @id
+  groupId   String        @map("group_id")
+  group     ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name      String
+  pricePkr  Int           @default(0) @map("price_pkr")
+  active    Boolean       @default(true)
+  sortOrder Int           @default(0) @map("sort_order")
+
+  @@map("modifiers")
+}
+
+model InventoryItem {
+  id            String   @id
+  sku           String   @unique
+  name          String
+  unit          String
+  quantityOnHand Int     @default(0) @map("quantity_on_hand")
+  lowStockLevel Int      @default(10) @map("low_stock_level")
+  notes         String?
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("inventory_items")
+}
+
+model DeliveryZone {
+  id           String  @id
+  name         String
+  city         String
+  feePkr       Int     @default(0) @map("fee_pkr")
+  minOrderPkr  Int     @default(0) @map("min_order_pkr")
+  estMinutes   Int     @default(40) @map("est_minutes")
+  isDemo       Boolean @default(true) @map("is_demo")
+  active       Boolean @default(true)
+
+  @@map("delivery_zones")
+}
+
+model Promotion {
+  id             String    @id
+  code           String    @unique
+  description    String
+  discountType   String    @map("discount_type") // percent | flat_pkr
+  discountValue  Int       @map("discount_value")
+  minSubtotalPkr Int       @default(0) @map("min_subtotal_pkr")
+  maxUses        Int       @default(100) @map("max_uses")
+  usedCount      Int       @default(0) @map("used_count")
+  startsAt       DateTime? @map("starts_at")
+  endsAt         DateTime? @map("ends_at")
+  isDemo         Boolean   @default(true) @map("is_demo")
+  active         Boolean   @default(true)
+
+  @@map("promotions")
+}
+
+model Order {
+  id             String             @id
+  orderNumber    String             @unique @map("order_number")
+  idempotencyKey String?            @unique @map("idempotency_key")
+  userId         String?            @map("user_id")
+  user           User?              @relation(fields: [userId], references: [id])
+  customerName   String             @map("customer_name")
+  customerPhone  String             @map("customer_phone")
+  customerEmail  String?            @map("customer_email")
+  orderType      String             @map("order_type") // delivery | pickup
+  deliveryZoneId String?            @map("delivery_zone_id")
+  deliveryZone   String?            @map("delivery_zone_name")
+  deliveryAddress String?           @map("delivery_address")
+  notes          String?
+  status         String             @default("placed")
+  paymentMethod  String             @default("cod") @map("payment_method")
+  paymentStatus  String             @default("pending") @map("payment_status")
+  promoCode      String?            @map("promo_code")
+  subtotalPkr    Int                @map("subtotal_pkr")
+  deliveryFeePkr Int                @default(0) @map("delivery_fee_pkr")
+  discountPkr    Int                @default(0) @map("discount_pkr")
+  taxPkr         Int                @default(0) @map("tax_pkr")
+  totalPkr       Int                @map("total_pkr")
+  isDemo         Boolean            @default(true) @map("is_demo")
+  items          OrderItem[]
+  statusEvents   OrderStatusEvent[]
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id            String @id
+  orderId       String @map("order_id")
+  order         Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String @map("product_id")
+  productSlug   String @map("product_slug")
+  productName   String @map("product_name")
+  variantName   String? @map("variant_name")
+  modifiersJson String @default("[]") @map("modifiers_json")
+  unitPricePkr  Int    @map("unit_price_pkr")
+  quantity      Int
+  lineTotalPkr  Int    @map("line_total_pkr")
+  notes         String?
+
+  @@map("order_items")
+}
+
+model OrderStatusEvent {
+  id        String   @id
+  orderId   String   @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  actorId   String?  @map("actor_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("order_status_events")
+}
+
+model ContentBlock {
+  key       String   @id
+  title     String
+  body      String
+  metaJson  String   @default("{}") @map("meta_json")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("content_blocks")
+}
+
+model Inquiry {
+  id        String   @id
+  name      String
+  phone     String
+  email     String?
+  subject   String
+  message   String
+  status    String   @default("new") // new | reviewed | resolved
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("inquiries")
+}
+
+model AuditLog {
+  id         String   @id
+  actorId    String?  @map("actor_id")
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorEmail String?  @map("actor_email")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  detailsJson String  @default("{}") @map("details_json")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
