@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Cheese Hut End-to-End Verification", () => {
-  test("homepage cinematic chapters scrub forward/reverse without console errors or overflow", async ({
+  test("homepage plays all three cinematic videos automatically on visibility with free scrolling", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -10,7 +10,7 @@ test.describe("Cheese Hut End-to-End Verification", () => {
       if (m.type() === "error") errors.push(m.text());
     });
 
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/", { waitUntil: "load", timeout: 60000 });
 
     // Check hero headline, WhatsApp button, DigiFormation credit, zero debug overlays
     await expect(page.getByRole("heading", { name: /Freshly Made\. Happily Shared\./i })).toBeVisible();
@@ -24,33 +24,97 @@ test.describe("Cheese Hut End-to-End Verification", () => {
     );
     await expect(page.locator("body")).not.toContainText("CH/FRAME");
 
-    // Check horizontal overflow
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 2
-    );
-    expect(overflow).toBe(false);
+    // Check horizontal overflow and ensure hero card sits below Video 1 (zero text merge)
+    const layoutMetrics = await page.evaluate(() => {
+      const overflowX = document.documentElement.scrollWidth > window.innerWidth + 2;
+      const v1Video = document.querySelector('[data-testid="chapter-video-chapter-exterior"]')?.getBoundingClientRect();
+      const v1Card = document.querySelector('[data-testid="chapter-card-chapter-exterior"]')?.getBoundingClientRect();
+      return {
+        overflowX,
+        heroCardBelowVideo: Boolean(v1Video && v1Card && v1Card.top >= v1Video.bottom - 2),
+      };
+    });
+    expect(layoutMetrics.overflowX).toBe(false);
+    expect(layoutMetrics.heroCardBelowVideo).toBe(true);
 
-    // Scroll V1 forward to end and verify progress advances toward 1.0, then reverse
-    const v1 = page.locator('[data-chapter="chapter-exterior"]');
-    const box = await v1.boundingBox();
-    expect(box).not.toBeNull();
-    if (box) {
-      await page.evaluate((y) => window.scrollTo(0, y), box.y + box.height - 900);
-      await page.waitForTimeout(250);
-      const pForward = Number(await v1.getAttribute("data-progress"));
-      expect(pForward).toBeGreaterThan(0.8);
+    // 1. V1 starts automatically from 0s without scroll movement and keeps normal speed
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const v = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-exterior"] video');
+            return v
+              ? { paused: v.paused, currentTime: v.currentTime, loop: v.loop, muted: v.muted, playbackRate: v.playbackRate }
+              : null;
+          }),
+        { timeout: 6000 }
+      )
+      .toMatchObject({
+        muted: true,
+        loop: false,
+        playbackRate: 1,
+        paused: false,
+      });
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(
+            () => document.querySelector<HTMLVideoElement>('[data-chapter="chapter-exterior"] video')?.currentTime ?? 0
+          ),
+        { timeout: 6000 }
+      )
+      .toBeGreaterThan(0.2);
 
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(250);
-      const pReverse = Number(await v1.getAttribute("data-progress"));
-      expect(pReverse).toBeLessThan(0.15);
-    }
-
-    // Scroll into V2 and V3
+    // 2. Free scroll directly down to V2 -> V1 pauses & resets to 0; V2 starts automatically at 0s
     await page.locator('[data-chapter="chapter-kitchen"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const v1 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-exterior"] video');
+            const v2 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-kitchen"] video');
+            return {
+              v1Reset: Boolean(v1?.paused && (v1?.currentTime ?? 0) < 0.2),
+              v2Playing: Boolean(v2 && !v2.paused && v2.currentTime > 0.2),
+            };
+          }),
+        { timeout: 6000 }
+      )
+      .toEqual({ v1Reset: true, v2Playing: true });
+
+    // 3. Free scroll straight to V3 -> V2 resets; V3 starts automatically; free scroll to footer works
     await page.locator('[data-chapter="chapter-family"]').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(200);
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const v2 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-kitchen"] video');
+            const v3 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-family"] video');
+            return {
+              v2Reset: Boolean(v2?.paused && (v2?.currentTime ?? 0) < 0.2),
+              v3Playing: Boolean(v3 && !v3.paused && v3.currentTime > 0.2),
+            };
+          }),
+        { timeout: 6000 }
+      )
+      .toEqual({ v2Reset: true, v3Playing: true });
+
+    // 4. Return to top (V1 re-entry) -> restarts smoothly from beginning
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const v1 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-exterior"] video');
+            const v3 = document.querySelector<HTMLVideoElement>('[data-chapter="chapter-family"] video');
+            return {
+              v3Reset: Boolean(v3?.paused && (v3?.currentTime ?? 0) < 0.2),
+              v1Restarted: Boolean(v1 && !v1.paused && v1.currentTime > 0.1 && v1.currentTime < 3.5),
+            };
+          }),
+        { timeout: 6000 }
+      )
+      .toEqual({ v3Reset: true, v1Restarted: true });
 
     expect(errors).toEqual([]);
   });

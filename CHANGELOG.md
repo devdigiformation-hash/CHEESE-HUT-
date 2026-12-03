@@ -1,5 +1,11 @@
 # Changelog — Cheese Hut
 
+## [1.3.0] — 2026-12-03
+### Changed
+- **Automatic Visibility-Driven Native Video Playback (`CinematicVideoChapter.tsx`, `src/app/page.tsx`, `public/media/`)**: Replaced scroll-controlled `<canvas>` scrubbing and tall pinned runways with `IntersectionObserver` hysteresis-driven (`enter >= 0.35`, `exit <= 0.12`) automatic `<video>` playback across `V1`, `V2`, and `V3`. Scrolling is now 100% free and un-trapped; videos start from `0s` on entry, play smoothly at natural speed (`24 fps`), hold their final frame on `ended` without looping, pause/reset to `0s` on exit, and restart from frame 1 when re-entered.
+- **Hero Text-Below-Video Separation (`CinematicVideoChapter.tsx`)**: Placed the `"Freshly Made. Happily Shared."` `.cinematic-glass-card` cleanly below Hero Video 1 so hero signage text and card copy never overlap or merge while preserving the alternating 60/40 Zigzag layouts (`V2` Right / `V3` Left) and crystal-clear transparent glass styling.
+- **Browser-Ready H.264 `+faststart` MP4 Pipeline & Bundle Cleanup**: Encoded `public/media/v1/exterior-arrival.mp4` (`3.43 MB`, `5.0s`, cleaned sequence), `public/media/v2/kitchen-prep.mp4` (`3.81 MB`, `10.0s`, `24 fps` master), and faststart-remuxed `public/media/v3/family-dining.mp4` (`1.83 MB`, `10.0s`, `24 fps`), removing the obsolete 360 intermediate `frame-*.webp` files and `ScrollVideoChapter.tsx`.
+
 ## [1.2.0] — 2026-12-03
 ### Changed
 - **Alternating 60/40 Cinematic Zigzag Architecture (`ScrollVideoChapter.tsx`, `src/app/page.tsx`)**: Preserved `V1` as a fullscreen scroll-pinned hero banner with compact crystal-clear glass card, and restructured `V2` and `V3` into alternating 5-column (`40% / 60%`) sticky Zigzag showcases on desktop (`lg:grid-cols-5`): `V2` places its crystal-clear glass story card on the left (`lg:col-span-2`) and a rounded-3xl `aspect-video` scroll-scrubbed canvas container on the right (`lg:col-span-3`); `V3` mirrors this with its rounded-3xl `aspect-video` container on the left and crystal-clear glass card on the right. On mobile and tablet viewports (`< lg`), `V2` and `V3` stack vertically without horizontal overflow or scroll trapping.

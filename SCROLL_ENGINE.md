@@ -1,29 +1,16 @@
-# Scroll Engine Architecture — Cheese Hut
+# Cinematic Playback Architecture — Cheese Hut
 
 ## Overview
-`src/components/cinematic/ScrollVideoChapter.tsx` powers all three cinematic storytelling chapters (`V1`, `V2`, `V3`) on `/`:
-- **V1 (`#chapter-exterior`, Full-Screen Hero)**: Pinned fullscreen chapter (`min-h-[250vh] md:min-h-[290vh]`) scrubbing 120 WebP frames from dusk exterior facade through open glass doors into the dining hall with a compact floating crystal-clear glass overlay.
-- **V2 (`#chapter-kitchen`, Zigzag Right Video / Left Card)**: Sticky `40% Left Card / 60% Right Rounded Video` 5-column desktop layout (`lg:grid-cols-5`, vertical stack `< lg`) inside `min-h-[270vh] md:min-h-[320vh]`. Synchronizes 4 culinary phases across 120 frames: dough prep -> mozzarella sprinkle -> brick flame oven -> hot pass plating.
-- **V3 (`#chapter-family`, Zigzag Left Video / Right Card)**: Sticky `60% Left Rounded Video / 40% Right Card` mirrored layout (`min-h-[235vh] md:min-h-[270vh]`). Scrubs muted across 120 frames and includes a user-initiated `"Audio"` modal button (`family-dining.mp4`).
+`src/components/cinematic/CinematicVideoChapter.tsx` powers all three automatic visibility-driven HTML5 `<video>` storytelling chapters (`V1`, `V2`, `V3`) on `/`:
+- **Free Page Scrolling**: Zero scroll-scrubbing, zero GSAP ScrollTrigger, zero `<canvas>` sequences, zero pinned `250vh–360vh` runways, and zero scroll-jacking. Users scroll freely from top to footer at any speed.
+- **V1 (`#chapter-exterior`, Full-Screen Hero + Card Below Video)**: Displays `exterior-arrival.mp4` (`1280×720`, `24 fps`, `5.0s` cleaned exterior-to-dining walkthrough) fullscreen on desktop (`lg:h-[100dvh]`) and full-width on mobile without any text overlay colliding with illuminated signage. Directly below Video 1 sits the crystal-clear `.cinematic-glass-card` displaying `"Freshly Made. Happily Shared."` with `"Explore Menu"` and `"Order Now"` CTAs.
+- **V2 (`#chapter-kitchen`, Zigzag 60% Right Video / 40% Left Card)**: Displays `kitchen-prep.mp4` (`1280×720`, `24 fps`, `10.0s`) inside a `rounded-2xl lg:rounded-3xl` container on the right (`lg:col-span-3`), synchronized via native `timeupdate` against 4 kitchen story phases inside the left crystal-clear glass card (`lg:col-span-2`). Stacks vertically cleanly on mobile and tablet (`< lg`).
+- **V3 (`#chapter-family`, Zigzag 60% Left Video / 40% Right Card)**: Displays `family-dining.mp4` (`1280×720`, `24 fps`, `10.0s`) inside a `rounded-2xl lg:rounded-3xl` container on the left with a crystal-clear glass content card (`"Order Family Feast"` CTA + user-triggered `"Audio"` modal button) on the right.
 
-## Deterministic Frame Mapping & Geometry
-1. Native scroll is never hijacked (`wheel` and `touch` events remain untouched).
-2. Each chapter wraps a sticky viewport stage (`top-0 h-[100dvh]` for Hero with `pt-24` clearance under sticky header; `top-[68px] h-[calc(100dvh-68px)]` for V2 & V3) inside a tall vertical runway.
-3. On `scroll`, `resize`, `visualViewport.resize`, and `ResizeObserver` callbacks throttled via `requestAnimationFrame`:
-   ```ts
-   const scrollable = Math.max(1, rect.height - stageH);
-   const raw = (headerOffset - rect.top) / scrollable;
-   const progress = Math.min(1, Math.max(0, raw));
-   const frameIdx = Math.round(progress * (totalFrames - 1));
-   ```
-4. Every frame `0..119` is reached deterministically forward (`0 -> 1`) and backward (`1 -> 0`) before the stage unpins.
-
-## Progressive Loading, Caching & Compact Anchored Cards
-- **Poster baseline**: `<img src={posterUrl} />` renders immediately beneath the `<canvas>` (`object-contain object-[50%_34%] md:object-cover`) so stages never flash blank or clip mobile subjects.
-- **LRU Frame Cache**: Holds up to ~96 decoded `HTMLImageElement`s in memory, evicting frames farthest from the active scroll frame while retaining frame `0` and `119`.
-- **Priority Prefetch**: Preloads anchor frames (`0`, `119`, and every ~10% stride) plus first 18 frames immediately, alongside a sliding window `[frameIdx - 10 .. frameIdx + 16]` and `Math.abs(prev - clamped) > 0.002` render deduplication.
-- **Crystal-Clear Neutral Glass Cards**: Overlay cards across all three chapters use `.cinematic-glass-card` (`background: rgba(255, 255, 255, 0.02)`, `backdrop-filter: blur(1px)`, `1px solid rgba(255, 255, 255, 0.2)`, `border-radius: 20px`) with `.cinematic-text-shadow` and zero stage-wide dark gradient scrims so cinematic footage remains sharp and unobstructed behind the panels on desktop, tablet, and mobile.
-- **Subject-Clear Compact Overlay Cards**: Desktop overlay cards are compact (`max-w-[315px]`, `~3.8%–7.8%` of visible stage across `1366×768` to `1920×1080`) with per-chapter anchoring (`bottom-left` on V1, `top-left` on V2, `top-right` on V3) and narrow bottom-positioned mobile cards (`max-w-[330px]`) so cinematic footage remains dominant.
-- **Smooth Native Scrubbing**: Removed global `html { scroll-behavior: smooth; }` override so wheel, touch, and programmatic scroll-scrubbing stay instant without interpolation lag.
-- **Reduced Motion**: Under `prefers-reduced-motion: reduce`, tall sticky runways collapse into standard accessible side-by-side layout with static poster imagery and optional clip dialog.
-- **Zero Debug Overlays**: Only a subtle bottom progress hairline and narrative phase dots appear; no FPS counters, `CH/FRAME` overlays, or timestamps are displayed.
+## Visibility-Controlled Auto-Play Lifecycle (`IntersectionObserver` + Hysteresis)
+Every chapter uses an `IntersectionObserver` attached to its video container with enter/exit hysteresis (`ENTER = 0.35`, `EXIT = 0.12`):
+1. **Enters Viewport (`ratio >= 0.35`)**: Resets `currentTime = 0`, enforces `muted = true`, `defaultMuted = true`, `playbackRate = 1`, and starts natural playback cleanly (`video.play()`).
+2. **Remains Visible**: Continues natural-speed playback independent of scroll velocity, stops, or direction, keeping active phases and progress bar synced via `onTimeUpdate`.
+3. **Leaves Viewport (`ratio <= 0.12` or `!isIntersecting`)**: Pauses playback, resets `currentTime = 0`, and clears completion state so re-entry starts cleanly from `0s`.
+4. **Reaches End (`onEnded`, no `loop`)**: Holds the final frame visibly without looping or auto-restarting while still inside the viewport; restarts from `0s` only after leaving and re-entering.
+5. **Network & Mobile Efficiency**: Hero uses `preload="auto"`; below-the-fold chapters `V2`/`V3` use `preload="metadata"` with crisp `.webp` `poster` frames so offscreen video payloads are deferred until needed. Respects `prefers-reduced-motion: reduce` with static crisp posters and accessible modal playback.
