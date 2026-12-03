@@ -2,9 +2,9 @@
 
 ## Overview
 `src/components/cinematic/ScrollVideoChapter.tsx` powers all three cinematic storytelling chapters (`V1`, `V2`, `V3`) on `/`:
-- **V1 (`#chapter-exterior`)**: Fullscreen hero chapter (`min-h-[260vh] md:min-h-[300vh]`). Scrubs 120 WebP frames from dusk exterior facade through the entrance into the dining hall.
-- **V2 (`#chapter-kitchen`)**: Zigzag left-aligned editorial stage (`min-h-[310vh] md:min-h-[360vh]`). Maps 4 synchronized culinary phases across 120 frames: dough prep -> mozzarella sprinkle -> brick flame oven -> plated spread.
-- **V3 (`#chapter-family`)**: Zigzag right-aligned editorial stage (`min-h-[250vh] md:min-h-[290vh]`). Scrubs muted across 120 frames; provides an explicit user-triggered `Watch Family Clip With Audio` modal (`family-dining.mp4`) so audio never autoplays while scrubbing.
+- **V1 (`#chapter-exterior`, Full-Screen Hero)**: Pinned fullscreen chapter (`min-h-[250vh] md:min-h-[290vh]`) scrubbing 120 WebP frames from dusk exterior facade through open glass doors into the dining hall with a compact floating crystal-clear glass overlay.
+- **V2 (`#chapter-kitchen`, Zigzag Right Video / Left Card)**: Sticky `40% Left Card / 60% Right Rounded Video` 5-column desktop layout (`lg:grid-cols-5`, vertical stack `< lg`) inside `min-h-[270vh] md:min-h-[320vh]`. Synchronizes 4 culinary phases across 120 frames: dough prep -> mozzarella sprinkle -> brick flame oven -> hot pass plating.
+- **V3 (`#chapter-family`, Zigzag Left Video / Right Card)**: Sticky `60% Left Rounded Video / 40% Right Card` mirrored layout (`min-h-[235vh] md:min-h-[270vh]`). Scrubs muted across 120 frames and includes a user-initiated `"Audio"` modal button (`family-dining.mp4`).
 
 ## Deterministic Frame Mapping & Geometry
 1. Native scroll is never hijacked (`wheel` and `touch` events remain untouched).

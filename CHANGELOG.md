@@ -1,5 +1,9 @@
 # Changelog — Cheese Hut
 
+## [1.2.0] — 2026-12-03
+### Changed
+- **Alternating 60/40 Cinematic Zigzag Architecture (`ScrollVideoChapter.tsx`, `src/app/page.tsx`)**: Preserved `V1` as a fullscreen scroll-pinned hero banner with compact crystal-clear glass card, and restructured `V2` and `V3` into alternating 5-column (`40% / 60%`) sticky Zigzag showcases on desktop (`lg:grid-cols-5`): `V2` places its crystal-clear glass story card on the left (`lg:col-span-2`) and a rounded-3xl `aspect-video` scroll-scrubbed canvas container on the right (`lg:col-span-3`); `V3` mirrors this with its rounded-3xl `aspect-video` container on the left and crystal-clear glass card on the right. On mobile and tablet viewports (`< lg`), `V2` and `V3` stack vertically without horizontal overflow or scroll trapping.
+
 ## [1.1.1] — 2026-12-03
 ### Fixed
 - **Crystal-Clear Cinematic Glass Overlays (`globals.css`, `ScrollVideoChapter.tsx`)**: Replaced opaque dark frosted card backgrounds (`bg-black/62 backdrop-blur-md`) and stage-wide `scrimGradient` overlays across `V1`, `V2`, and `V3` with neutral transparent glass (`.cinematic-glass-card`: `background: rgba(255, 255, 255, 0.02)`, `backdrop-filter: blur(1px)`, `1px solid rgba(255, 255, 255, 0.2)`, `20px` radius) and restrained `.cinematic-text-shadow` so restaurant architecture, kitchen prep, and family dining visuals remain sharply visible through every overlay card.

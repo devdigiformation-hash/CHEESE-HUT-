@@ -240,7 +240,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. V2 Pinned Kitchen Scroll Chapter (Top-Left Compact Card) */}
+      {/* 5. V2 Pinned Kitchen Zigzag Chapter (40% Left Card / 60% Right Rounded Video) */}
       <ScrollVideoChapter
         id="chapter-kitchen"
         chapterTitle="Cheese Hut Kitchen Preparation & Oven Baking"
@@ -249,7 +249,6 @@ export default async function HomePage() {
         posterUrl="/media/v2/poster.webp"
         phases={V2_PHASES}
         layout="zigzag-left"
-        cardAnchor="top-left"
         focalPoint={{ x: 0.5, y: 0.5 }}
         primaryCta={{ label: "Customize Pizza", href: "#pizza-builder" }}
       />
@@ -306,7 +305,7 @@ export default async function HomePage() {
         <PizzaBuilder pizzas={pizzaProducts} modifierGroups={modifierGroups} />
       </section>
 
-      {/* 8. V3 Pinned Family Dining Scroll Chapter (Top-Right Compact Card) */}
+      {/* 8. V3 Pinned Family Dining Zigzag Chapter (60% Left Rounded Video / 40% Right Card) */}
       <ScrollVideoChapter
         id="chapter-family"
         chapterTitle="Cheese Hut Family Dining Experience"
@@ -315,7 +314,6 @@ export default async function HomePage() {
         posterUrl="/media/v3/poster.webp"
         phases={V3_PHASES}
         layout="zigzag-right"
-        cardAnchor="top-right"
         focalPoint={{ x: 0.5, y: 0.45 }}
         optionalAudioVideoUrl="/media/v3/family-dining.mp4"
         optionalAudioButtonLabel="Audio"

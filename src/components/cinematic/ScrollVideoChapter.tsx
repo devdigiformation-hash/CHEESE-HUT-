@@ -82,6 +82,9 @@ export function ScrollVideoChapter({
   const [videoPlaying, setVideoPlaying] = useState(true);
   const modalVideoRef = useRef<HTMLVideoElement | null>(null);
 
+  const isZigzag = layout !== "hero";
+  const videoOnLeftDesktop = layout === "zigzag-right";
+
   const findNearestLoaded = useCallback(
     (target: number): HTMLImageElement | null => {
       const cache = cacheRef.current;
@@ -122,14 +125,13 @@ export function ScrollVideoChapter({
       const ih = img.naturalHeight;
       const coverScale = Math.max(targetW / iw, targetH / ih);
       const containScale = Math.min(targetW / iw, targetH / ih);
-      const isPortrait = targetW < targetH;
-      // On portrait mobile viewports, avoid aggressive 3x horizontal cropping of 16:9 footage
-      const scale = isPortrait ? Math.min(coverScale, containScale * 1.48) : coverScale;
+      const isPortraitHero = !isZigzag && targetW < targetH;
+      const scale = isPortraitHero ? Math.min(coverScale, containScale * 1.48) : coverScale;
 
       const drawW = iw * scale;
       const drawH = ih * scale;
       const dx = (targetW - drawW) * focalPoint.x;
-      const dy = isPortrait
+      const dy = isPortraitHero
         ? Math.max(0, (targetH - drawH) * 0.34)
         : (targetH - drawH) * focalPoint.y;
 
@@ -139,7 +141,7 @@ export function ScrollVideoChapter({
       lastDrawnFrameRef.current = frameIndex;
       setHasCanvasFrame(true);
     },
-    [findNearestLoaded, focalPoint.x, focalPoint.y]
+    [findNearestLoaded, focalPoint.x, focalPoint.y, isZigzag]
   );
 
   const pruneCache = useCallback(
@@ -216,7 +218,7 @@ export function ScrollVideoChapter({
 
     let rafId = 0;
 
-    const updateFromScroll = () => {
+    const updateFromScroll = (forceRedraw = false) => {
       rafId = 0;
       const track = trackRef.current;
       if (!track) return;
@@ -235,32 +237,40 @@ export function ScrollVideoChapter({
         totalFrames - 1,
         Math.max(0, Math.round(clamped * (totalFrames - 1)))
       );
-      if (frameIdx !== currentTargetRef.current || lastDrawnFrameRef.current === -1) {
-        currentTargetRef.current = frameIdx;
-        scheduleWindowPrefetch(frameIdx);
+      currentTargetRef.current = frameIdx;
+      scheduleWindowPrefetch(frameIdx);
+
+      if (forceRedraw || frameIdx !== lastDrawnFrameRef.current) {
         drawFrame(frameIdx);
       }
     };
 
-    const onScrollOrResize = () => {
+    const onScroll = () => {
       if (!rafId) {
-        rafId = window.requestAnimationFrame(updateFromScroll);
+        rafId = window.requestAnimationFrame(() => updateFromScroll(false));
       }
     };
 
-    updateFromScroll();
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
-    window.visualViewport?.addEventListener("resize", onScrollOrResize);
+    const onResize = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => updateFromScroll(true));
+      }
+    };
 
-    const ro = new ResizeObserver(onScrollOrResize);
+    updateFromScroll(true);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.visualViewport?.addEventListener("resize", onResize);
+
+    const ro = new ResizeObserver(onResize);
     if (trackRef.current) ro.observe(trackRef.current);
+    if (canvasRef.current) ro.observe(canvasRef.current);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
-      window.visualViewport?.removeEventListener("resize", onScrollOrResize);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
       ro.disconnect();
     };
   }, [drawFrame, isHero, reducedMotion, scheduleWindowPrefetch, totalFrames]);
@@ -274,56 +284,114 @@ export function ScrollVideoChapter({
 
   const activePhaseIdx = phases.indexOf(activePhase);
 
+  const renderCard = (isCompactHero: boolean, displayPhase: StoryPhase | undefined) => (
+    <div
+      data-testid={`chapter-card-${id}`}
+      className={`cinematic-glass-card w-full backdrop-blur-[1px] ${
+        isCompactHero
+          ? "max-w-[330px] p-3.5 sm:max-w-[315px] sm:p-4"
+          : "p-4 sm:p-5 lg:p-6"
+      }`}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="cinematic-text-shadow inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+          {displayPhase?.eyebrow}
+        </span>
+        {displayPhase?.badge && (
+          <span className="cinematic-text-shadow hidden max-w-[140px] truncate rounded-full border border-white/15 bg-white/[0.02] px-2 py-0.5 text-[10px] font-medium text-zinc-100 sm:inline">
+            {displayPhase.badge}
+          </span>
+        )}
+      </div>
+
+      {isHero ? (
+        <h1 className="cinematic-text-shadow text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
+          {displayPhase?.title}
+        </h1>
+      ) : (
+        <h2
+          className={`cinematic-text-shadow font-extrabold leading-tight tracking-tight text-white ${
+            isCompactHero ? "text-lg sm:text-xl" : "text-xl sm:text-2xl lg:text-3xl"
+          }`}
+        >
+          {displayPhase?.title}
+        </h2>
+      )}
+
+      <p
+        className={`cinematic-text-shadow mt-2 leading-relaxed text-zinc-100 ${
+          isCompactHero ? "line-clamp-3 text-xs" : "text-xs sm:text-sm"
+        }`}
+      >
+        {displayPhase?.body}
+      </p>
+
+      {(primaryCta || secondaryCta || optionalAudioVideoUrl) && (
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          {primaryCta && (
+            <Link
+              href={primaryCta.href}
+              className="ch-gold-gradient inline-flex items-center justify-center rounded-lg px-4 py-2 text-xs font-extrabold text-black shadow-sm transition hover:brightness-105"
+            >
+              {primaryCta.label}
+            </Link>
+          )}
+          {secondaryCta && (
+            <Link
+              href={secondaryCta.href}
+              className="cinematic-text-shadow inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+            >
+              {secondaryCta.label}
+            </Link>
+          )}
+          {optionalAudioVideoUrl && (
+            <button
+              type="button"
+              onClick={() => setAudioModalOpen(true)}
+              className="cinematic-text-shadow inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/[0.03] px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+            >
+              <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+              {optionalAudioButtonLabel}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!reducedMotion && (
+        <div className="mt-3.5 flex items-center gap-1.5" aria-label="Chapter story progress">
+          {phases.map((p, idx) => (
+            <span
+              key={p.eyebrow}
+              className={`h-1 rounded-full transition-all duration-300 ${
+                idx === activePhaseIdx ? "w-6 bg-amber-400" : "w-1.5 bg-white/35"
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   if (reducedMotion) {
     return (
       <section
         id={id}
         data-chapter={id}
         aria-label={chapterTitle}
-        className={`relative border-b border-white/10 bg-[#09090B] ${isHero ? "pt-20 pb-12" : "py-14"}`}
+        className={`relative border-b border-white/10 bg-[#09090B] ${isHero ? "pt-20 pb-12" : "py-14 lg:py-20"}`}
       >
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className={`${layout === "zigzag-right" ? "lg:order-2" : ""} lg:col-span-8`}>
-            <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-5 lg:gap-10 lg:px-8">
+          <div
+            data-testid={`chapter-video-${id}`}
+            className={`${videoOnLeftDesktop ? "lg:order-1" : "lg:order-2"} lg:col-span-3`}
+          >
+            <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/20 bg-black shadow-2xl lg:rounded-3xl">
               <img src={posterUrl} alt={chapterTitle} className="h-full w-full object-cover" />
             </div>
           </div>
-          <div className={`${layout === "zigzag-right" ? "lg:order-1" : ""} space-y-3 lg:col-span-4`}>
-            <span className="inline-flex items-center rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-              {phases[0]?.eyebrow}
-            </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              {phases[0]?.title}
-            </h2>
-            <p className="text-sm leading-relaxed text-zinc-300">{phases[0]?.body}</p>
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              {primaryCta && (
-                <Link
-                  href={primaryCta.href}
-                  className="ch-gold-gradient inline-flex items-center justify-center rounded-xl px-4 py-2 text-xs font-bold text-black"
-                >
-                  {primaryCta.label}
-                </Link>
-              )}
-              {secondaryCta && (
-                <Link
-                  href={secondaryCta.href}
-                  className="inline-flex items-center justify-center rounded-xl border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
-                >
-                  {secondaryCta.label}
-                </Link>
-              )}
-              {optionalAudioVideoUrl && (
-                <button
-                  type="button"
-                  onClick={() => setAudioModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-400/20"
-                >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  {optionalAudioButtonLabel}
-                </button>
-              )}
-            </div>
+          <div className={`${videoOnLeftDesktop ? "lg:order-2" : "lg:order-1"} lg:col-span-2`}>
+            {renderCard(false, phases[0])}
           </div>
         </div>
         {audioModalOpen && optionalAudioVideoUrl && (
@@ -355,24 +423,21 @@ export function ScrollVideoChapter({
   const runwayClass = isHero
     ? "min-h-[250vh] md:min-h-[290vh]"
     : phases.length >= 4
-      ? "min-h-[290vh] md:min-h-[340vh]"
-      : "min-h-[240vh] md:min-h-[280vh]";
+      ? "min-h-[270vh] md:min-h-[320vh]"
+      : "min-h-[235vh] md:min-h-[270vh]";
 
   const stickyTopClass = isHero
     ? "top-0 h-[100dvh]"
     : "top-[68px] h-[calc(100dvh-68px)]";
 
-  // Anchor alignment keeps compact floating card out of focal subjects
-  const desktopAnchorClasses =
+  const heroAnchorClasses =
     cardAnchor === "top-left"
       ? "justify-end pb-6 md:justify-start md:items-start md:pt-5"
       : cardAnchor === "top-right"
         ? "justify-end pb-6 md:justify-start md:items-end md:pt-5"
         : cardAnchor === "bottom-right"
           ? "justify-end pb-6 md:justify-end md:items-end md:pb-8"
-          : isHero
-            ? "justify-end pb-6 pt-20 md:justify-end md:items-start md:pb-8"
-            : "justify-end pb-6 md:justify-end md:items-start md:pb-8";
+          : "justify-end pb-6 pt-20 md:justify-end md:items-start md:pb-8";
 
   return (
     <section
@@ -384,110 +449,84 @@ export function ScrollVideoChapter({
       className={`relative w-full bg-[#09090B] ${runwayClass}`}
     >
       <div className={`sticky ${stickyTopClass} w-full overflow-hidden bg-[#09090B]`}>
-        {/* Instant Poster Baseline (never blank; responsive portrait framing) */}
-        <img
-          src={posterUrl}
-          alt={chapterTitle}
-          className="absolute inset-0 h-full w-full object-contain object-[50%_34%] md:object-cover"
-          style={{
-            objectPosition: `${focalPoint.x * 100}% ${focalPoint.y * 100}%`,
-          }}
-        />
-
-        {/* Scroll-Scrubbed Canvas Stage */}
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className={`absolute inset-0 h-full w-full transition-opacity duration-150 ${
-            hasCanvasFrame ? "opacity-100" : "opacity-0"
-          }`}
-        />
-
-        {/* Compact Crystal-Clear Glass Card (no dark/colored tints or stage scrims) */}
-        <div
-          className={`relative z-10 mx-auto flex h-full max-w-7xl flex-col px-3 sm:px-6 lg:px-8 ${desktopAnchorClasses}`}
-        >
-          <div
-            data-testid={`chapter-card-${id}`}
-            className="cinematic-glass-card w-full max-w-[330px] p-3.5 backdrop-blur-[1px] sm:max-w-[315px] sm:p-4"
-          >
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="cinematic-text-shadow inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                {activePhase?.eyebrow}
-              </span>
-              {activePhase?.badge && (
-                <span className="cinematic-text-shadow hidden max-w-[130px] truncate rounded-full border border-white/15 bg-white/[0.02] px-2 py-0.5 text-[10px] font-medium text-zinc-100 sm:inline">
-                  {activePhase.badge}
-                </span>
-              )}
-            </div>
-
-            {isHero ? (
-              <h1 className="cinematic-text-shadow text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
-                {activePhase?.title}
-              </h1>
-            ) : (
-              <h2 className="cinematic-text-shadow text-lg font-extrabold leading-tight tracking-tight text-white sm:text-xl">
-                {activePhase?.title}
-              </h2>
-            )}
-
-            <p className="cinematic-text-shadow mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-100">
-              {activePhase?.body}
-            </p>
-
-            {(primaryCta || secondaryCta || optionalAudioVideoUrl) && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {primaryCta && (
-                  <Link
-                    href={primaryCta.href}
-                    className="ch-gold-gradient inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-extrabold text-black shadow-sm transition hover:brightness-105"
-                  >
-                    {primaryCta.label}
-                  </Link>
-                )}
-                {secondaryCta && (
-                  <Link
-                    href={secondaryCta.href}
-                    className="cinematic-text-shadow inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
-                  >
-                    {secondaryCta.label}
-                  </Link>
-                )}
-                {optionalAudioVideoUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setAudioModalOpen(true)}
-                    className="cinematic-text-shadow inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/15"
-                  >
-                    <Volume2 className="h-3.5 w-3.5 text-amber-300" />
-                    {optionalAudioButtonLabel}
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="mt-3 flex items-center gap-1.5" aria-label="Chapter story progress">
-              {phases.map((p, idx) => (
-                <span
-                  key={p.eyebrow}
-                  className={`h-1 rounded-full transition-all duration-300 ${
-                    idx === activePhaseIdx ? "w-6 bg-amber-400" : "w-1.5 bg-white/35"
+        {isZigzag ? (
+          /* Alternating 60/40 Zigzag Layout (V2: Right Video / Left Text, V3: Left Video / Right Text) */
+          <div className="mx-auto flex h-full max-w-7xl items-center px-4 py-4 sm:px-6 lg:px-8">
+            <div className="grid w-full items-center gap-4 sm:gap-6 lg:grid-cols-5 lg:gap-10">
+              {/* 60% Rounded Rectangular Scroll-Driven Media Frame Container */}
+              <div
+                data-testid={`chapter-video-${id}`}
+                className={`relative aspect-video w-full overflow-hidden rounded-2xl border border-white/20 bg-[#0d0d12] shadow-2xl lg:rounded-3xl ${
+                  videoOnLeftDesktop ? "lg:order-1 lg:col-span-3" : "lg:order-2 lg:col-span-3"
+                }`}
+              >
+                <img
+                  src={posterUrl}
+                  alt={chapterTitle}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  style={{
+                    objectPosition: `${focalPoint.x * 100}% ${focalPoint.y * 100}%`,
+                  }}
+                />
+                <canvas
+                  ref={canvasRef}
+                  aria-hidden="true"
+                  className={`absolute inset-0 h-full w-full transition-opacity duration-150 ${
+                    hasCanvasFrame ? "opacity-100" : "opacity-0"
                   }`}
                 />
-              ))}
+                <div className="absolute right-0 bottom-0 left-0 z-10 h-0.5 bg-white/10">
+                  <div
+                    className="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-red-500 transition-[width] duration-75"
+                    style={{ width: `${Math.round(progress * 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* 40% Crystal-Clear Glass Content Column */}
+              <div
+                className={`w-full ${
+                  videoOnLeftDesktop ? "lg:order-2 lg:col-span-2" : "lg:order-1 lg:col-span-2"
+                }`}
+              >
+                {renderCard(false, activePhase)}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          /* Full-Screen Hero Stage (V1) with Floating Compact Crystal-Clear Glass Card */
+          <>
+            <img
+              src={posterUrl}
+              alt={chapterTitle}
+              className="absolute inset-0 h-full w-full object-contain object-[50%_34%] md:object-cover"
+              style={{
+                objectPosition: `${focalPoint.x * 100}% ${focalPoint.y * 100}%`,
+              }}
+            />
 
-        {/* Hairline Scrub Progress Bar */}
-        <div className="absolute right-0 bottom-0 left-0 z-20 h-0.5 bg-white/10">
-          <div
-            className="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-red-500 transition-[width] duration-75"
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
-        </div>
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className={`absolute inset-0 h-full w-full transition-opacity duration-150 ${
+                hasCanvasFrame ? "opacity-100" : "opacity-0"
+              }`}
+            />
+
+            <div
+              className={`relative z-10 mx-auto flex h-full max-w-7xl flex-col px-3 sm:px-6 lg:px-8 ${heroAnchorClasses}`}
+            >
+              {renderCard(true, activePhase)}
+            </div>
+
+            <div className="absolute right-0 bottom-0 left-0 z-20 h-0.5 bg-white/10">
+              <div
+                className="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-red-500 transition-[width] duration-75"
+                style={{ width: `${Math.round(progress * 100)}%` }}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {audioModalOpen && optionalAudioVideoUrl && (
