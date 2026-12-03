@@ -11,10 +11,10 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: {
-    command: "npm.cmd run build && npx.cmd next start -p 3099 -H 127.0.0.1",
+    command: "npm.cmd run build && npm.cmd run start -- -p 3099 -H 127.0.0.1",
     url: "http://127.0.0.1:3099/api/health",
     timeout: 180_000,
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
   },
   projects: [
     {

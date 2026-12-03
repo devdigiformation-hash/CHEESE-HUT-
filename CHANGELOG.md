@@ -1,5 +1,13 @@
 # Changelog — Cheese Hut
 
+## [1.1.0] — 2026-12-03
+### Fixed & Improved
+- **Video 1 Clean-Plate Reconstruction (`public/media/v1/`, `public/images/gallery/`)**: Removed all female subjects from Video 1's right storefront window and doorway edge using empty booth/interior clean-plate tracking, optical push-in (`1.0x -> 1.96x`), and bidirectional DIS optical-flow retiming across all 120 frames, plus synchronized `poster.webp` and the 3 V1-derived `/gallery` stills (`exterior-facade`, `entrance-walkthrough`, `interior-dining`). V2 and V3 clips kept untouched.
+- **Compact Cinematic Overlay Cards (`ScrollVideoChapter.tsx`, `src/app/page.tsx`)**: Reduced overlay card widths (`max-w-[315px]` desktop, `max-w-[330px]` mobile), tightened padding/typography/badges, and positioned per-chapter anchors (`bottom-left` V1, `top-left` V2, `top-right` V3) so cards stay clear of focal subjects and occupy `~3.8%–7.8%` on desktop (`1366×768`–`1920×1080`).
+- **Scroll Engine Smoothness & Mobile Framing (`globals.css`, `ScrollVideoChapter.tsx`)**: Removed `scroll-behavior: smooth` from `html`, refined mobile portrait framing (`Math.min(coverScale, containScale * 1.48)`), increased initial preload to 18 frames and LRU capacity to 96 frames, and added a progress-change threshold (`0.002`) to eliminate redundant React re-renders.
+- **Menu Photography Upgrade (`public/images/menu/`, `src/lib/db/seed-data.ts`)**: Upgraded all 15 menu catalog images to uniform `960×720` (`4:3`) studio food WebPs with dark-slate backgrounds (incorporating clean unbranded studio shots alongside newly generated nuggets, BBQ wings, and peri-peri wings photography), preserved Cheese Hut PKR pricing/DEMO labels, and added explicit `width={960} height={720}` dimensions on product cards, Pizza Builder, and product detail views.
+- **Playwright Config Windows Reliability (`playwright.config.ts`)**: Updated `webServer.command` to invoke `npm.cmd run start` cleanly and set `reuseExistingServer: !process.env.CI`.
+
 ## [1.0.0] — 2026-12-03
 ### Added
 - **Media Optimization Pipeline**: Extracted 120-frame WebP sequences (12 fps, `1152×648`) and high-res posters from user-supplied V1/V2/V3 clips (`public/media/v1..v3`), audio-enabled V3 modal clip (`family-dining.mp4`), flood-fill transparent Cheese Hut emblem logo (`public/images/cheese-hut-logo.png`, `src/app/icon.png`), and authentic food & gallery photography crops.

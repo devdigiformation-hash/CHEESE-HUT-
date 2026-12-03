@@ -94,6 +94,9 @@ export function ProductDetailClient({
           <img
             src={activeImg}
             alt={product.name}
+            width={960}
+            height={720}
+            decoding="async"
             className="aspect-[4/3] w-full object-cover"
           />
         </div>

@@ -39,7 +39,10 @@ export function ProductCard({ product }: { product: ProductDTO }) {
         <img
           src={product.imageUrl}
           alt={product.name}
+          width={960}
+          height={720}
           loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />

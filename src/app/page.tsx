@@ -35,16 +35,16 @@ const V1_PHASES: StoryPhase[] = [
   {
     start: 0,
     end: 0.34,
-    eyebrow: "Chapter 01 • Exterior Arrival",
-    badge: "Pizza • Burgers • Shawarma",
+    eyebrow: "Chapter 01 • Arrival",
+    badge: "Storefront",
     title: "Freshly Made. Happily Shared.",
     body: "Step up to Cheese Hut at dusk — glowing golden trims, warm kitchen aroma, and a full menu built for families and late-evening cravings.",
   },
   {
     start: 0.34,
     end: 0.68,
-    eyebrow: "Chapter 01 • Smooth Entry",
-    badge: "Good Food, Good Mood",
+    eyebrow: "Chapter 01 • Entry",
+    badge: "Open Doors",
     title: "Walk Through Our Open Doors.",
     body: "Follow our uniformed team inside into a warm, brightly lit Pakistani dining hall designed around clean comfort and unhurried meals.",
   },
@@ -52,7 +52,7 @@ const V1_PHASES: StoryPhase[] = [
     start: 0.68,
     end: 1.0,
     eyebrow: "Chapter 01 • Dining Hall",
-    badge: "Dine-In • Pickup • Delivery",
+    badge: "Dine-In & Pickup",
     title: "Your Table Is Always Ready.",
     body: "From solo crispy burgers to family pizza spreads, every plate moves straight from our open kitchen to your table.",
   },
@@ -62,32 +62,32 @@ const V2_PHASES: StoryPhase[] = [
   {
     start: 0,
     end: 0.24,
-    eyebrow: "Chapter 02 • Phase 1 of 4",
-    badge: "Hand-Stretched Dough",
+    eyebrow: "Chapter 02 • Prep 1/4",
+    badge: "Hand-Stretched",
     title: "Crafted Fresh From Dough Up.",
     body: "Gloved kitchen prep begins on chilled stainless steel counters — hand-stretched dough dressed with spiced chicken, crisp peppers, mushrooms, and olives.",
   },
   {
     start: 0.24,
     end: 0.48,
-    eyebrow: "Chapter 02 • Phase 2 of 4",
-    badge: "Generous Cheese",
+    eyebrow: "Chapter 02 • Cheese 2/4",
+    badge: "Mozzarella",
     title: "Layered With Shredded Mozzarella.",
     body: "Every pie earns its name with an even snowfall of golden-melting mozzarella cheese before meeting the oven peel.",
   },
   {
     start: 0.48,
     end: 0.72,
-    eyebrow: "Chapter 02 • Phase 3 of 4",
-    badge: "Brick Flame Oven",
+    eyebrow: "Chapter 02 • Flame 3/4",
+    badge: "Brick Oven",
     title: "Blistered Inside The Flame Oven.",
     body: "High radiant brick-oven heat turns the crust crisp and blistered while bubbling mozzarella across every slice.",
   },
   {
     start: 0.72,
     end: 1.0,
-    eyebrow: "Chapter 02 • Phase 4 of 4",
-    badge: "Hot Pass Plating",
+    eyebrow: "Chapter 02 • Plating 4/4",
+    badge: "Hot Pass",
     title: "Pizza, Burgers, Shawarma, Fries & Wings.",
     body: "Crispy zinger-style burgers, grill-marked chicken shawarmas, golden potato fries, and glazed wings meet at the pass ready for service.",
   },
@@ -97,18 +97,18 @@ const V3_PHASES: StoryPhase[] = [
   {
     start: 0,
     end: 0.42,
-    eyebrow: "Chapter 03 • Table Service",
-    badge: "Warm Hospitality",
+    eyebrow: "Chapter 03 • Service",
+    badge: "Hospitality",
     title: "Brought Piping Hot To Your Family.",
-    body: "Our serving staff delivers crisp wood-board pizzas alongside golden nuggets, glazed wings, fries, burgers, shawarma wraps, and chilled drinks.",
+    body: "Crisp wood-board pizzas served with golden nuggets, glazed wings, fries, burgers, shawarma wraps, and chilled drinks.",
   },
   {
     start: 0.42,
     end: 1.0,
-    eyebrow: "Chapter 03 • Shared Happiness",
-    badge: "Respectful Family Space",
+    eyebrow: "Chapter 03 • Family",
+    badge: "Warm Dining",
     title: "Modest Comfort. Real Smiles.",
-    body: "Designed for Pakistani families — respectful seating, generous portions worth sharing together, and consistent flavor across every visit.",
+    body: "Designed for Pakistani families — respectful seating, generous portions worth sharing together, and consistent flavor every visit.",
   },
 ];
 
@@ -142,6 +142,7 @@ export default async function HomePage() {
         posterUrl="/media/v1/poster.webp"
         phases={V1_PHASES}
         layout="hero"
+        cardAnchor="bottom-left"
         focalPoint={{ x: 0.5, y: 0.45 }}
         isHero
         primaryCta={{ label: "Explore Menu", href: "/menu" }}
@@ -239,7 +240,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. V2 Pinned Kitchen Scroll Chapter (Alternating Left Panel) */}
+      {/* 5. V2 Pinned Kitchen Scroll Chapter (Top-Left Compact Card) */}
       <ScrollVideoChapter
         id="chapter-kitchen"
         chapterTitle="Cheese Hut Kitchen Preparation & Oven Baking"
@@ -248,6 +249,7 @@ export default async function HomePage() {
         posterUrl="/media/v2/poster.webp"
         phases={V2_PHASES}
         layout="zigzag-left"
+        cardAnchor="top-left"
         focalPoint={{ x: 0.5, y: 0.5 }}
         primaryCta={{ label: "Customize Pizza", href: "#pizza-builder" }}
       />
@@ -304,7 +306,7 @@ export default async function HomePage() {
         <PizzaBuilder pizzas={pizzaProducts} modifierGroups={modifierGroups} />
       </section>
 
-      {/* 8. V3 Pinned Family Dining Scroll Chapter (Opposite Right Panel) */}
+      {/* 8. V3 Pinned Family Dining Scroll Chapter (Top-Right Compact Card) */}
       <ScrollVideoChapter
         id="chapter-family"
         chapterTitle="Cheese Hut Family Dining Experience"
@@ -313,9 +315,10 @@ export default async function HomePage() {
         posterUrl="/media/v3/poster.webp"
         phases={V3_PHASES}
         layout="zigzag-right"
+        cardAnchor="top-right"
         focalPoint={{ x: 0.5, y: 0.45 }}
         optionalAudioVideoUrl="/media/v3/family-dining.mp4"
-        optionalAudioButtonLabel="Watch Family Clip With Audio"
+        optionalAudioButtonLabel="Audio"
         primaryCta={{ label: "Order Family Feast", href: "/menu/cheese-hut-family-feast-combo" }}
       />
 

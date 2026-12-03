@@ -15,7 +15,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: var(--bg-obsidian);
     color: var(--text-primary);
   }

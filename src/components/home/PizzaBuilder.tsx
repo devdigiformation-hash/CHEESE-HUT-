@@ -109,6 +109,9 @@ export function PizzaBuilder({
             <img
               src={activePizza.imageUrl}
               alt={activePizza.name}
+              width={960}
+              height={720}
+              decoding="async"
               className="aspect-[4/3] w-full object-cover"
             />
             <div className="flex items-center justify-between border-t border-white/10 px-4 py-3">

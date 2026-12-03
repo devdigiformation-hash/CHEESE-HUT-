@@ -18,9 +18,11 @@
    ```
 4. Every frame `0..119` is reached deterministically forward (`0 -> 1`) and backward (`1 -> 0`) before the stage unpins.
 
-## Progressive Loading, Caching & Fallback
-- **Poster baseline**: `<img src={posterUrl} />` renders immediately beneath the `<canvas>` so stages are never blank on slow networks or failed frame loads.
-- **LRU Frame Cache**: Holds up to ~84 decoded `HTMLImageElement`s in memory, evicting frames farthest from the active scroll frame while retaining frame `0` and `119`.
-- **Priority Prefetch**: Preloads anchor frames (`0`, `119`, and every ~10% stride) immediately, plus a sliding window `[frameIdx - 8 .. frameIdx + 14]`. If the exact target frame is still decoding during a rapid flick, `findNearestLoaded()` draws the closest cached frame to prevent flicker.
+## Progressive Loading, Caching & Compact Anchored Cards
+- **Poster baseline**: `<img src={posterUrl} />` renders immediately beneath the `<canvas>` (`object-contain object-[50%_34%] md:object-cover`) so stages never flash blank or clip mobile subjects.
+- **LRU Frame Cache**: Holds up to ~96 decoded `HTMLImageElement`s in memory, evicting frames farthest from the active scroll frame while retaining frame `0` and `119`.
+- **Priority Prefetch**: Preloads anchor frames (`0`, `119`, and every ~10% stride) plus first 18 frames immediately, alongside a sliding window `[frameIdx - 10 .. frameIdx + 16]` and `Math.abs(prev - clamped) > 0.002` render deduplication.
+- **Subject-Clear Compact Overlay Cards**: Desktop overlay cards are compact (`max-w-[315px]`, `~3.8%–7.8%` of visible stage across `1366×768` to `1920×1080`) with per-chapter anchoring (`bottom-left` on V1, `top-left` on V2, `top-right` on V3) and narrow bottom-positioned mobile cards (`max-w-[330px]`) so cinematic footage remains dominant.
+- **Smooth Native Scrubbing**: Removed global `html { scroll-behavior: smooth; }` override so wheel, touch, and programmatic scroll-scrubbing stay instant without interpolation lag.
 - **Reduced Motion**: Under `prefers-reduced-motion: reduce`, tall sticky runways collapse into standard accessible side-by-side layout with static poster imagery and optional clip dialog.
 - **Zero Debug Overlays**: Only a subtle bottom progress hairline and narrative phase dots appear; no FPS counters, `CH/FRAME` overlays, or timestamps are displayed.

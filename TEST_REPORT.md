@@ -10,8 +10,9 @@
 | TypeScript Strict Check | `npm.cmd run typecheck` (`tsc --noEmit`) | **PASS** | 0 errors across app, API routes, DB adapters, and components |
 | ESLint | `npm.cmd run lint` | **PASS** | 0 errors, 0 warnings (`eslint-config-next/core-web-vitals` + `typescript`) |
 | Unit & Integration Suite | `npm.cmd run test` (`vitest run`) | **PASS (7/7)** | Phone normalization, WhatsApp link encoding, scrypt password hashing, HMAC session tamper checks, server-side PKR quoting + `WELCOME10`, order creation idempotency, tracking privacy check, order status transition enforcement, and sales report totals |
-| Production Build | `npm.cmd run build` (`next build`) | **PASS** | All 49 App Router pages and API routes compiled cleanly |
-| End-to-End Browser Suite | `npm.cmd run test:e2e` (`playwright test`) | **PASS (8/8)** | Desktop Chromium (`1280×800`) and Mobile Chromium (`Pixel 5`) against production `next start` |
+| Production Build | `npm.cmd run build` (`next build`) | **PASS** | All routes (`24/24` static workers + dynamic App Router routes) compiled cleanly |
+| End-to-End Browser Suite | `npx.cmd playwright test --reporter=list` | **PASS (8/8)** | Desktop Chromium (`1280×800`) and Mobile Chromium (`Pixel 5`) against production `next start` |
+| Multi-Viewport QA (`scratch/qa_verify.mjs`) | 7 viewports (`1920×1080`, `1440×900`, `1366×768`, `768×1024`, `390×844`, `375×812`, `360×800`) | **PASS** | Zero console/network errors, zero horizontal overflow, zero header overlaps, V1–V3 card area `3.76%–7.84%` across desktops, forward/reverse canvas scrub verified, `0` broken images across all 9 tested routes |
 
 ## Real-Browser E2E Scenarios Verified (`tests/e2e/cheese-hut.spec.ts`)
 1. **Desktop & Mobile Cinematic Scroll Engine (`V1`, `V2`, `V3`)**: Verified forward scrubbing (`progress > 0.8`), reverse scrubbing (`progress < 0.15`), zero console/page errors, zero horizontal overflow, presence of WhatsApp link (`https://wa.me/923215099156`), `Made by DigiFormation` footer link (`https://www.digiformation.co.uk`), and absence of `CH/FRAME` debug overlays.
