@@ -374,13 +374,6 @@ export function ScrollVideoChapter({
             ? "justify-end pb-6 pt-20 md:justify-end md:items-start md:pb-8"
             : "justify-end pb-6 md:justify-end md:items-start md:pb-8";
 
-  const scrimGradient =
-    cardAnchor === "top-right"
-      ? "bg-gradient-to-t from-black/50 via-transparent to-black/35"
-      : cardAnchor === "top-left"
-        ? "bg-gradient-to-b from-black/45 via-transparent to-black/35"
-        : "bg-gradient-to-t from-black/70 via-transparent to-black/35";
-
   return (
     <section
       id={id}
@@ -410,40 +403,37 @@ export function ScrollVideoChapter({
           }`}
         />
 
-        {/* Subtle Edge Contrast Scrim without hiding bright food/architecture */}
-        <div aria-hidden="true" className={`absolute inset-0 ${scrimGradient}`} />
-
-        {/* Compact Floating Editorial Card (<=15% desktop stage footprint) */}
+        {/* Compact Crystal-Clear Glass Card (no dark/colored tints or stage scrims) */}
         <div
           className={`relative z-10 mx-auto flex h-full max-w-7xl flex-col px-3 sm:px-6 lg:px-8 ${desktopAnchorClasses}`}
         >
           <div
             data-testid={`chapter-card-${id}`}
-            className="w-full max-w-[330px] rounded-2xl border border-white/15 bg-black/62 p-3.5 shadow-lg backdrop-blur-md sm:max-w-[315px] sm:p-4"
+            className="cinematic-glass-card w-full max-w-[330px] p-3.5 backdrop-blur-[1px] sm:max-w-[315px] sm:p-4"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              <span className="cinematic-text-shadow inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/[0.03] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                 {activePhase?.eyebrow}
               </span>
               {activePhase?.badge && (
-                <span className="hidden max-w-[130px] truncate rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-zinc-200 sm:inline">
+                <span className="cinematic-text-shadow hidden max-w-[130px] truncate rounded-full border border-white/15 bg-white/[0.02] px-2 py-0.5 text-[10px] font-medium text-zinc-100 sm:inline">
                   {activePhase.badge}
                 </span>
               )}
             </div>
 
             {isHero ? (
-              <h1 className="text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
+              <h1 className="cinematic-text-shadow text-xl font-black leading-tight tracking-tight text-white sm:text-2xl">
                 {activePhase?.title}
               </h1>
             ) : (
-              <h2 className="text-lg font-extrabold leading-tight tracking-tight text-white sm:text-xl">
+              <h2 className="cinematic-text-shadow text-lg font-extrabold leading-tight tracking-tight text-white sm:text-xl">
                 {activePhase?.title}
               </h2>
             )}
 
-            <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-200">
+            <p className="cinematic-text-shadow mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-100">
               {activePhase?.body}
             </p>
 
@@ -452,7 +442,7 @@ export function ScrollVideoChapter({
                 {primaryCta && (
                   <Link
                     href={primaryCta.href}
-                    className="ch-gold-gradient inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-extrabold text-black transition hover:brightness-105"
+                    className="ch-gold-gradient inline-flex items-center justify-center rounded-lg px-3.5 py-2 text-xs font-extrabold text-black shadow-sm transition hover:brightness-105"
                   >
                     {primaryCta.label}
                   </Link>
@@ -460,7 +450,7 @@ export function ScrollVideoChapter({
                 {secondaryCta && (
                   <Link
                     href={secondaryCta.href}
-                    className="inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+                    className="cinematic-text-shadow inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/[0.03] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
                   >
                     {secondaryCta.label}
                   </Link>
@@ -469,9 +459,9 @@ export function ScrollVideoChapter({
                   <button
                     type="button"
                     onClick={() => setAudioModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/15 px-3 py-2 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-400/25"
+                    className="cinematic-text-shadow inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-white/15"
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
+                    <Volume2 className="h-3.5 w-3.5 text-amber-300" />
                     {optionalAudioButtonLabel}
                   </button>
                 )}
@@ -483,7 +473,7 @@ export function ScrollVideoChapter({
                 <span
                   key={p.eyebrow}
                   className={`h-1 rounded-full transition-all duration-300 ${
-                    idx === activePhaseIdx ? "w-6 bg-amber-400" : "w-1.5 bg-white/25"
+                    idx === activePhaseIdx ? "w-6 bg-amber-400" : "w-1.5 bg-white/35"
                   }`}
                 />
               ))}
